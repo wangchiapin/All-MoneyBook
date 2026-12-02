@@ -1695,6 +1695,7 @@
             if (!uniqueStocksMap.has(key)) {
               uniqueStocksMap.set(key, {
                 shares: Number(s.shares) || 0,
+                lentShares: Number(s.lentShares) || 0,
                 currentPrice: Number(s.currentPrice) || 0,
                 account: s.account,
                 category: s.category
@@ -1702,6 +1703,7 @@
             } else {
               const ex = uniqueStocksMap.get(key);
               ex.shares += Number(s.shares) || 0;
+              ex.lentShares += Number(s.lentShares) || 0;
               if (Number(s.currentPrice) > 0) ex.currentPrice = Number(s.currentPrice);
             }
           });
@@ -1711,7 +1713,7 @@
             const isUS = isUsStock(us);
             const fxRate = isUS ? getUsdRate() : 1;
             const price = (Number(us.currentPrice) || 0) * fxRate;
-            const shares = us.shares;
+            const shares = us.shares + us.lentShares;   // 持有＋出借
 
             const c = Number(est.expCash) || 0;
             const stks = Number(est.expStock) || 0;

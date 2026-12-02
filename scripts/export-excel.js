@@ -366,8 +366,8 @@ function buildDividendEstimateSheet(wb) {
   const uniqueStocksMap = new Map();
   stocks.forEach(s => {
     const key = s.code ? s.code.trim() : s.name.trim();
-    if (!uniqueStocksMap.has(key)) uniqueStocksMap.set(key, { name: s.name, code: s.code || '', shares: Number(s.shares) || 0, currentPrice: Number(s.currentPrice) || 0 });
-    else { const ex = uniqueStocksMap.get(key); ex.shares += Number(s.shares) || 0; if (Number(s.currentPrice) > 0) ex.currentPrice = Number(s.currentPrice); }
+    if (!uniqueStocksMap.has(key)) uniqueStocksMap.set(key, { name: s.name, code: s.code || '', shares: Number(s.shares) || 0, lentShares: Number(s.lentShares) || 0, currentPrice: Number(s.currentPrice) || 0 });
+    else { const ex = uniqueStocksMap.get(key); ex.shares += Number(s.shares) || 0; ex.lentShares += Number(s.lentShares) || 0; if (Number(s.currentPrice) > 0) ex.currentPrice = Number(s.currentPrice); }
   });
   const uniqueStocks = Array.from(uniqueStocksMap.values());
 
@@ -381,18 +381,22 @@ function buildDividendEstimateSheet(wb) {
     { label: '預估除息', field: 'expCash', type: 'input' },
     { label: '預估除權', field: 'expStock', type: 'input' },
     { label: '現金殖利率', type: 'yield' },
-    { label: '預估現金股利', type: 'totCash' },
-    { label: '預估股票股利', type: 'totStock' },
+    { label: '預估現金股利(合計)', type: 'totCash' },
+    { label: '　持有部分', type: 'cashHeld' },
+    { label: '　出借部分', type: 'cashLent' },
+    { label: '預估股票股利(合計)', type: 'totStock' },
     { label: '除權息參考價', type: 'refPrice' },
-    { label: '除權後股數', type: 'afterShares' },
-    { label: '持有股數(目前)', type: 'shares' }
+    { label: '除權後股數(含出借)', type: 'afterShares' },
+    { label: '持有股數(目前)', type: 'shares' },
+    { label: '出借股數', type: 'lent' },
+    { label: '合計股數(持有＋出借)', type: 'totalShares' }
   ];
 
   rowsDef.forEach(rowDef => {
     const vals = uniqueStocks.map(us => {
       const key = us.code ? us.code : us.name;
       const est = dividendEstimates[key] || { expCash: 0, expStock: 0 };
-      const price = us.currentPrice, shares = us.shares;
+      const price = us.currentPrice, held = us.shares, lent = us.lentShares || 0, shares = held + lent;
       const c = Number(est.expCash) || 0, s2 = Number(est.expStock) || 0;
       switch (rowDef.type) {
         case 'input': return Number(est[rowDef.field]) || 0;
@@ -401,7 +405,11 @@ function buildDividendEstimateSheet(wb) {
         case 'totStock': return Math.round(s2 * shares);
         case 'refPrice': return price > 0 ? (price - c) / (1 + (s2 / 10)) : price;
         case 'afterShares': return Math.round(shares * (1 + (s2 / 10)));
-        case 'shares': return shares;
+        case 'cashHeld': return Math.round(c * held);
+        case 'cashLent': return Math.round(c * lent);
+        case 'shares': return held;
+        case 'lent': return lent;
+        case 'totalShares': return shares;
       }
     });
     const r = ws.addRow([rowDef.label, ...vals]);

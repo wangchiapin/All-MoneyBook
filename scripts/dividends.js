@@ -121,6 +121,7 @@
             name: s.name,
             code: s.code || '',
             shares: Number(s.shares) || 0,
+            lentShares: Number(s.lentShares) || 0,   // 股票借出的股數（不含在持有股數裡，年度預估股利要另外加上去）
             currentPrice: Number(s.currentPrice) || 0,
             account: s.account,
             category: s.category
@@ -128,6 +129,7 @@
         } else {
           const ex = uniqueStocksMap.get(key);
           ex.shares += Number(s.shares) || 0;
+          ex.lentShares += Number(s.lentShares) || 0;
           if (Number(s.currentPrice) > 0) ex.currentPrice = Number(s.currentPrice);
         }
       });
@@ -152,11 +154,15 @@
         { label: '預估除息', field: 'expCash', type: 'input' },
         { label: '預估除權', field: 'expStock', type: 'input' },
         { label: '現金殖利率', field: 'yieldRate', type: 'calc_yield' },
-        { label: '預估現金股利', field: 'totCash', type: 'calc_tot_cash' },
-        { label: '預估股票股利', field: 'totStock', type: 'calc_tot_stock' },
+        { label: '預估現金股利 (合計)', field: 'totCash', type: 'calc_tot_cash' },
+        { label: '　├ 持有部分', type: 'calc_cash_held' },
+        { label: '　└ 出借部分', type: 'calc_cash_lent' },
+        { label: '預估股票股利 (合計)', field: 'totStock', type: 'calc_tot_stock' },
         { label: '除權息參考價', field: 'refPrice', type: 'calc_ref_price' },
-        { label: '除權後股數', field: 'afterShares', type: 'calc_after_shares' },
-        { label: '持有股數 (目前)', field: 'shares', type: 'display_shares' }
+        { label: '除權後股數 (含出借)', field: 'afterShares', type: 'calc_after_shares' },
+        { label: '持有股數 (目前)', field: 'shares', type: 'display_shares' },
+        { label: '出借股數', type: 'display_lent' },
+        { label: '合計股數 (持有＋出借)', type: 'display_total_shares' }
       ];
 
       tbody.innerHTML = estRows.map(row => {
@@ -167,7 +173,9 @@
           }
           const est = dividendEstimates[key];
           const price = us.currentPrice;
-          const shares = us.shares;
+          const heldShares = us.shares;
+          const lentShares = us.lentShares || 0;
+          const shares = heldShares + lentShares;   // 預估股利用「持有＋出借」合計股數計算
 
           if (row.type === 'input') {
             const val = est[row.field] !== undefined ? est[row.field] : 0;
@@ -201,7 +209,17 @@
             }
             return `<td class="font-mono" style="font-size:0.85rem; color:#b8ac96;">尚無資料</td>`;
           } else if (row.type === 'display_shares') {
-            return `<td class="font-mono">${formatNum(shares, 0)}</td>`;
+            return `<td class="font-mono">${formatNum(heldShares, 0)}</td>`;
+          } else if (row.type === 'display_lent') {
+            return `<td class="font-mono" style="${lentShares ? '' : 'color:#b8ac96;'}">${formatNum(lentShares, 0)}</td>`;
+          } else if (row.type === 'display_total_shares') {
+            return `<td class="font-mono font-bold">${formatNum(shares, 0)}</td>`;
+          } else if (row.type === 'calc_cash_held') {
+            const c = Number(est.expCash) || 0;
+            return `<td class="font-mono" style="font-size:0.85rem; color:#766c5a;">$${formatNum(Math.round(c * heldShares), 0)}</td>`;
+          } else if (row.type === 'calc_cash_lent') {
+            const c = Number(est.expCash) || 0;
+            return `<td class="font-mono" style="font-size:0.85rem; color:#766c5a;">$${formatNum(Math.round(c * lentShares), 0)}</td>`;
           } else if (row.type === 'calc_yield') {
             const c = Number(est.expCash) || 0;
             const y = price > 0 ? (c / price) * 100 : 0;
