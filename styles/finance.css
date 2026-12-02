@@ -81,6 +81,9 @@
     .table-container::-webkit-scrollbar-track { background: #ece6d9; }
     .table-container::-webkit-scrollbar-thumb { background: #c9bfa8; border-radius: 4px; }
     .table-container::-webkit-scrollbar-thumb:hover { background: #a89a7a; }
+    /* 財務總覽表格底部已經有一條「黏在下緣的同步水平捲軸」(.finance-bottom-scroll-wrapper)，
+       容器自己原生的水平捲軸要藏起來，不然左右會出現兩條。垂直捲軸不受影響。 */
+    #gridContainer::-webkit-scrollbar:horizontal { display: none; height: 0; }
 
     /* ====== Task 4: 底部固定水平捲軸，黏在容器可視範圍下緣，不用捲到頁面最底部 ====== */
     .finance-bottom-scroll-wrapper {
