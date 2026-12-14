@@ -245,8 +245,8 @@
       const stock = stocks.find(s => s.id === Number(currentEditingStockId));
       if (!stock) return;
       if (!stock.dividendHistory) stock.dividendHistory = [];
-      const lastYear = stock.dividendHistory.length > 0 ? Math.max(...stock.dividendHistory.map(h => Number(h.year) || 2024)) + 1 : new Date().getFullYear();
-      stock.dividendHistory.push({ year: lastYear, cashDate: '', cash: 0, stockDate: '', stockShares: 0 });
+      const thisYear = new Date().getFullYear(); // 新的一筆帶電腦目前的年度，不是接著最大年度 +1
+      stock.dividendHistory.push({ year: thisYear, cashDate: '', cash: 0, stockDate: '', stockShares: 0 });
       const isUS = isUsStock(stock);
       renderDividendModalRows(stock.dividendHistory, Number(stock.currentPrice) || 0, false, isUS ? 'US$' : '$');
     }
