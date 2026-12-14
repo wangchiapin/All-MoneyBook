@@ -232,15 +232,22 @@
       <input type="text" class="search-input" id="searchBox" placeholder="搜尋代號、名稱..." oninput="renderTable()" />
     </div>
 
-    <!-- 股票賣出「賣出明細」查詢列：依股票名稱＋時間範圍篩選，並顯示區間內損益總計 -->
+    <!-- 股票賣出分頁專屬：次頁籤切換列與年份選擇 -->
+    <div class="sales-sub-bar" id="salesSubBar" style="display:none;">
+      <div class="sales-sub-toggle">
+        <button class="sales-sub-btn active" id="subBtnList" onclick="setSalesSubTab('list')">📋 股票賣出明細表</button>
+        <button class="sales-sub-btn" id="subBtnSummary" onclick="setSalesSubTab('summary')">📅 每日買賣紀錄小計</button>
+        <button class="sales-sub-btn" id="subBtnHistory" onclick="setSalesSubTab('history')">📊 歷年紀錄</button>
+      </div>
+      <div id="summaryYearSelectorContainer" style="display:flex; align-items:center; gap:6px;">
+        <span style="font-size:0.85rem; font-weight:700; color:#3f6b4c;">📅 選擇小計年份：</span>
+        <select id="summaryYearSelect" class="form-control" style="width:110px; padding:4px 8px;" onchange="changeSummaryYear(this.value)"></select>
+      </div>
+    </div>
+
+    <!-- 股票賣出「賣出明細」查詢列：證券帳戶＋日期篩選（找股票用上面的搜尋框），並顯示筆數與損益總計 -->
     <div class="yf-overview-panel" id="salesQueryPanel" style="display:none; flex-direction:column; gap:10px;">
       <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
-        <div style="position:relative;">
-          <label class="form-label" style="display:block; margin-bottom:4px;">股票名稱</label>
-          <input type="text" id="salesQueryStock" autocomplete="off" placeholder="全部股票（可自行輸入）" class="form-control" style="width:170px;"
-            oninput="onSalesQueryStockInput()" onfocus="onSalesQueryStockInput()" onblur="closeSalesQueryStockDropdownDelayed()">
-          <div id="salesQueryStockDropdown" style="display:none; position:absolute; top:100%; left:0; margin-top:2px; width:220px; max-height:220px; overflow-y:auto; background:#fff; border:1px solid var(--border-color, #ddd5c4); border-radius:4px; box-shadow:0 4px 14px rgba(60,54,46,0.18); z-index:50;"></div>
-        </div>
         <div>
           <label class="form-label" for="salesQueryAccount" style="display:block; margin-bottom:4px;">證券帳戶</label>
           <select id="salesQueryAccount" class="form-control" style="width:170px;" onchange="renderTable()"><option value="">全部</option></select>
@@ -381,19 +388,6 @@
       <div id="divEstToolbar" style="display:none; align-items:center; gap:10px; flex-wrap:wrap;">
         <button class="btn" id="btnUpdateExRights" onclick="fetchExRightsInfo()">🔄 更新除權息資訊</button>
         <span id="divEstLastUpdated" style="font-size:0.78rem; color:#93897a;"></span>
-      </div>
-    </div>
-
-    <!-- 股票賣出分頁專屬：次頁籤切換列與年份選擇 -->
-    <div class="sales-sub-bar" id="salesSubBar" style="display:none;">
-      <div class="sales-sub-toggle">
-        <button class="sales-sub-btn active" id="subBtnList" onclick="setSalesSubTab('list')">📋 股票賣出明細表</button>
-        <button class="sales-sub-btn" id="subBtnSummary" onclick="setSalesSubTab('summary')">📅 每日買賣紀錄小計</button>
-        <button class="sales-sub-btn" id="subBtnHistory" onclick="setSalesSubTab('history')">📊 歷年紀錄</button>
-      </div>
-      <div id="summaryYearSelectorContainer" style="display:flex; align-items:center; gap:6px;">
-        <span style="font-size:0.85rem; font-weight:700; color:#3f6b4c;">📅 選擇小計年份：</span>
-        <select id="summaryYearSelect" class="form-control" style="width:110px; padding:4px 8px;" onchange="changeSummaryYear(this.value)"></select>
       </div>
     </div>
 

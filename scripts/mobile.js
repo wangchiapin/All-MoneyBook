@@ -369,9 +369,9 @@ function mbGoSection(id) {
     target = ok ? mbLastHoldingsFilter : 'ALL';
   }
   if (target === currentFilter) return;
-  // 手機在其他分頁不顯示搜尋框，先清掉，免得持股的搜尋字悄悄把其他分頁的資料也篩掉
+  // 換分頁時清掉搜尋字，免得上一頁打的字悄悄把這一頁的資料也篩掉
   const sb = document.getElementById('searchBox');
-  if (sb && sb.value && id !== 'HOLDINGS') sb.value = '';
+  if (sb) sb.value = '';
   mbCloseSheet();
   setFilter(target);
   window.scrollTo(0, 0);

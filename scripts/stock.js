@@ -577,53 +577,8 @@
       return result;
     }
 
-    function getSalesQueryStockOptions() {
-      // 賣出明細的查詢對象可能是已經出清、不在「目前持股」裡的股票，所以名稱清單直接
-      // 從 stockSales（賣出紀錄本身）取值，不能只列出目前持股。
-      return Array.from(new Set(stockSales.map(r => r.name).filter(Boolean)));
-    }
-
-    // 自訂下拉搜尋（取代原生 <input list>，原生 datalist 一旦輸入框裡的文字剛好完全比對到
-    // 某個選項，瀏覽器只會顯示那一個選項，沒辦法再往下瀏覽/搜尋其他選項）。
-    // 不管輸入框目前有沒有文字、文字是否已經完全比對到某個選項，一律列出「包含這段文字」
-    // 的全部選項，文字清空時列出全部選項。
-    function onSalesQueryStockInput() {
-      const input = document.getElementById('salesQueryStock');
-      const dropdown = document.getElementById('salesQueryStockDropdown');
-      if (!input || !dropdown) return;
-      const kw = input.value.trim().toLowerCase();
-      const options = getSalesQueryStockOptions().filter(n => !kw || n.toLowerCase().includes(kw));
-      if (options.length === 0) {
-        dropdown.style.display = 'none';
-        dropdown.innerHTML = '';
-      } else {
-        dropdown.innerHTML = options.map(n =>
-          `<div class="sales-query-stock-option" data-name="${esc(n)}" style="padding:7px 12px; font-size:13px; cursor:pointer;" onmousedown="selectSalesQueryStock(this.dataset.name)" onmouseover="this.style.background='#f4f0e8'" onmouseout="this.style.background='transparent'">${esc(n)}</div>`
-        ).join('');
-        dropdown.style.display = 'block';
-      }
-      renderTable();
-    }
-
-    function selectSalesQueryStock(name) {
-      const input = document.getElementById('salesQueryStock');
-      const dropdown = document.getElementById('salesQueryStockDropdown');
-      if (input) input.value = name;
-      if (dropdown) { dropdown.style.display = 'none'; dropdown.innerHTML = ''; }
-      renderTable();
-    }
-
-    function closeSalesQueryStockDropdownDelayed() {
-      // 延遲關閉：讓「點擊下拉選項」的 mousedown 事件能先觸發 selectSalesQueryStock，
-      // 不然 blur 會比 click 早發生，選項還沒被點到下拉選單就先關掉了
-      setTimeout(() => {
-        const dropdown = document.getElementById('salesQueryStockDropdown');
-        if (dropdown) dropdown.style.display = 'none';
-      }, 150);
-    }
-
     function clearSalesQuery() {
-      ['salesQueryStock', 'salesQueryAccount', 'salesQueryDay', 'salesQueryDayCal', 'salesQueryStart', 'salesQueryStartCal', 'salesQueryEnd', 'salesQueryEndCal'].forEach(id => {
+      ['searchBox', 'salesQueryAccount', 'salesQueryDay', 'salesQueryDayCal', 'salesQueryStart', 'salesQueryStartCal', 'salesQueryEnd', 'salesQueryEndCal'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -665,6 +620,10 @@
 
       const buysQueryPanel = document.getElementById('buysQueryPanel');
       if (buysQueryPanel) buysQueryPanel.style.display = (currentFilter === 'STOCK_BUYS' && buysSubTab === 'list' && !isPageLocked('buys')) ? 'flex' : 'none';
+
+      // 手機版：買進、賣出明細也顯示上面的搜尋框（其他分頁照舊不顯示）
+      const stockView = document.getElementById('stockView');
+      if (stockView) stockView.classList.toggle('mb-show-search', currentFilter === 'STOCK_BUYS' || (currentFilter === 'STOCK_SALES' && salesSubTab !== 'summary' && salesSubTab !== 'history'));
 
       // 「彈窗新增賣出」按鈕：只在股票賣出的「賣出明細」子分頁顯示（小計/歷年紀錄子分頁、或分頁被鎖定時都不顯示）
       const buysSubBar = document.getElementById('buysSubBar');
@@ -915,8 +874,7 @@
           sales = sales.filter(r => (r.name && r.name.toLowerCase().includes(query)) || (r.date && r.date.toLowerCase().includes(query)) || (r.status && r.status.toLowerCase().includes(query)));
         }
 
-        // 賣出明細查詢列：依股票名稱（完全比對，允許自行輸入）＋ 證券帳戶 ＋ 指定日期或日期區間篩選
-        const qStock = sbQueryValue('salesQueryStock');
+        // 賣出明細查詢列：證券帳戶 ＋ 指定日期或日期區間篩選（股票名稱用上面的搜尋框）
         const qDay = sbParseQueryDate(sbQueryValue('salesQueryDay'));
         const qStart = sbParseQueryDate(sbQueryValue('salesQueryStart'));
         const qEnd = sbParseQueryDate(sbQueryValue('salesQueryEnd'));
@@ -930,8 +888,7 @@
             + `<option value="__none">未標示（${countOf('')}）</option>`;
           qAccountEl.value = qAccount;
         }
-        const salesQueryActive = !!(qStock || qAccount || qDay || qStart || qEnd || query);
-        if (qStock) sales = sales.filter(r => (r.name || '').trim() === qStock);
+        const salesQueryActive = !!(qAccount || qDay || qStart || qEnd || query);
         if (qAccount) sales = sales.filter(r => saleAccount(r) === (qAccount === '__none' ? '' : qAccount));
         if (qDay) sales = sales.filter(r => sbDateKey(r.date) === qDay);
         if (qStart) sales = sales.filter(r => sbDateKey(r.date) && sbDateKey(r.date) >= qStart);

@@ -213,6 +213,8 @@
 
   /* 持股以外的分頁：不顯示全體數字卡、帳戶篩選、搜尋框；改顯示該分頁自己的數字卡 */
   #stockView.mb-special .filter-bar { display: none !important; }
+  #stockView.mb-special.mb-show-search .filter-bar { display: flex !important; }
+  #stockView.mb-special.mb-show-search .tab-group { display: none !important; }
   #stockView.mb-special .dashboards-wrapper > .dashboard:not(#subDashboardContainer) { display: none !important; }
   body #stockView.mb-special #subDashboardContainer { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   body #stockView.mb-special #subDashboardContainer > *[style*="display: none"],

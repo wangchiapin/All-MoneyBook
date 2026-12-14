@@ -420,6 +420,8 @@
     }
 
     function clearBuysQuery() {
+      const search = document.getElementById('searchBox');
+      if (search) search.value = '';
       ['Account', 'Day', 'DayCal', 'Start', 'StartCal', 'End', 'EndCal'].forEach(k => {
         const el = document.getElementById('buysQuery' + k);
         if (el) el.value = '';
