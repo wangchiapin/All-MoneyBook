@@ -388,6 +388,39 @@
       </div>
     </div>
 
+    <!-- 股票買進「買進明細」查詢列：證券帳戶＋指定日期或日期區間，並顯示筆數與合計 -->
+    <div class="yf-overview-panel" id="buysQueryPanel" style="display:none; flex-direction:column; gap:10px;">
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+        <div>
+          <label class="form-label" for="buysQueryAccount" style="display:block; margin-bottom:4px;">證券帳戶</label>
+          <select id="buysQueryAccount" class="form-control" style="width:170px;" onchange="renderTable()"><option value="">全部</option></select>
+        </div>
+        <div>
+          <label class="form-label" for="buysQueryDay" style="display:block; margin-bottom:4px;">指定日期</label>
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="buysQueryDay" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onBuysQueryDate('Day')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryDayCal" aria-label="指定日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openBuysCalendar(this)" onchange="onBuysCalendarPick('Day', this.value)"></span>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="buysQueryStart" style="display:block; margin-bottom:4px;">起始日期</label>
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="buysQueryStart" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onBuysQueryDate('Start')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryStartCal" aria-label="起始日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openBuysCalendar(this)" onchange="onBuysCalendarPick('Start', this.value)"></span>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="buysQueryEnd" style="display:block; margin-bottom:4px;">結束日期</label>
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="buysQueryEnd" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onBuysQueryDate('End')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryEndCal" aria-label="結束日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openBuysCalendar(this)" onchange="onBuysCalendarPick('End', this.value)"></span>
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="clearBuysQuery()">清除查詢</button>
+      </div>
+      <div id="buysQuerySummary" style="display:flex; padding:10px 14px; background:#f4f0e8; border-radius:6px; font-size:0.85rem; gap:20px; flex-wrap:wrap;"></div>
+    </div>
+
     <!-- 股票借出分頁專屬：次頁籤切換列 -->
     <div class="sales-sub-bar" id="lendingSubBar" style="display:none;">
       <div class="sales-sub-toggle">

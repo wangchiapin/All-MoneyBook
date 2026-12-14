@@ -663,6 +663,9 @@
       const salesQueryPanel = document.getElementById('salesQueryPanel');
       if (salesQueryPanel) salesQueryPanel.style.display = 'none'; // 預設隱藏，只有「賣出明細」子分頁會打開
 
+      const buysQueryPanel = document.getElementById('buysQueryPanel');
+      if (buysQueryPanel) buysQueryPanel.style.display = (currentFilter === 'STOCK_BUYS' && buysSubTab === 'list' && !isPageLocked('buys')) ? 'flex' : 'none';
+
       // 「彈窗新增賣出」按鈕：只在股票賣出的「賣出明細」子分頁顯示（小計/歷年紀錄子分頁、或分頁被鎖定時都不顯示）
       const buysSubBar = document.getElementById('buysSubBar');
       if (buysSubBar) buysSubBar.style.display = currentFilter === 'STOCK_BUYS' ? 'flex' : 'none';

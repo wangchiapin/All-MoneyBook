@@ -236,6 +236,11 @@
   #stockView #salesQueryPanel .form-control { width: 100% !important; box-sizing: border-box; font-size: 16px !important; }
   #stockView #salesQueryPanel > div:first-child > .btn { flex: 1 1 100%; min-height: 38px; }
   #stockView #salesQuerySummary { gap: 4px 14px !important; }
+  #stockView #buysQueryPanel { padding: 10px !important; }
+  #stockView #buysQueryPanel > div:first-child > div { flex: 1 1 140px; }
+  #stockView #buysQueryPanel .form-control { width: 100% !important; box-sizing: border-box; font-size: 16px !important; }
+  #stockView #buysQueryPanel > div:first-child > .btn { flex: 1 1 100%; min-height: 38px; }
+  #stockView #buysQuerySummary { gap: 4px 14px !important; }
   #stockView .stock-calc-card { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
   #stockView .stock-calc-left { flex-wrap: wrap; gap: 6px !important; }
   #stockView #calcTargetInput { width: 100% !important; box-sizing: border-box; font-size: 16px !important; }

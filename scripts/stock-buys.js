@@ -337,10 +337,15 @@
       const el = e.target;
       const isText = el.type === 'text';
       const go = (r, c) => focusCellSafely(`[data-buy-idx="${r}"][data-col="${c}"]`);
+      // 有篩選時，換列只在看得到的列之間移動
+      const shown = Array.from(document.querySelectorAll('#stockTableBody [data-buy-idx][data-col="0"]')).map(x => Number(x.dataset.buyIdx));
+      const pos = shown.indexOf(rowIndex);
+      const next = pos < 0 ? undefined : shown[pos + 1];
+      const prev = pos < 0 ? undefined : shown[pos - 1];
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
         if (cur < cols.length - 1) go(rowIndex, cols[cur + 1]);
-        else if (rowIndex < stockBuys.length - 1) go(rowIndex + 1, cols[0]);
+        else if (next !== undefined) go(next, cols[0]);
       } else if (e.key === 'ArrowRight') {
         if (isText && el.selectionStart !== null && el.selectionEnd !== el.value.length) return;
         if (cur < cols.length - 1) { e.preventDefault(); go(rowIndex, cols[cur + 1]); }
@@ -348,9 +353,9 @@
         if (isText && el.selectionStart !== null && el.selectionStart !== 0) return;
         if (cur > 0) { e.preventDefault(); go(rowIndex, cols[cur - 1]); }
       } else if (e.key === 'ArrowDown') {
-        e.preventDefault(); go(rowIndex + 1, colIndex);
+        e.preventDefault(); if (next !== undefined) go(next, colIndex);
       } else if (e.key === 'ArrowUp') {
-        e.preventDefault(); if (rowIndex > 0) go(rowIndex - 1, colIndex);
+        e.preventDefault(); if (prev !== undefined) go(prev, colIndex);
       }
     }
 
@@ -363,6 +368,105 @@
       if (b) b.classList.toggle('active', subTab === 'lots');
       renderTable();
       saveNavState();
+    }
+
+    /* ---------- 買進明細查詢列 ---------- */
+    // 打字或月曆的日期統一成民國 7 碼（1151120）；也接受 115/11/20、2026-11-20；看不懂回傳 ''
+    function sbParseQueryDate(text) {
+      const t = String(text || '').trim();
+      let m = t.match(/^(\d{2,4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/)
+        || t.match(/^(\d{4})(\d{2})(\d{2})$/)
+        || t.match(/^(\d{3})(\d{2})(\d{2})$/);
+      if (!m) return '';
+      let y = Number(m[1]);
+      const mo = Number(m[2]), d = Number(m[3]);
+      if (y > 1911) y -= 1911;
+      if (y < 1 || y > 999 || mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+      return String(y).padStart(3, '0') + String(mo).padStart(2, '0') + String(d).padStart(2, '0');
+    }
+
+    function sbQueryValue(id) {
+      const el = document.getElementById(id);
+      return el ? el.value.trim() : '';
+    }
+
+    // 指定日期和起迄區間擇一：填一種就清掉另一種
+    function sbClearOtherDates(key) {
+      (key === 'Day' ? ['Start', 'End'] : ['Day']).forEach(k => {
+        ['buysQuery' + k, 'buysQuery' + k + 'Cal'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+      });
+    }
+
+    function onBuysQueryDate(key) {
+      if (sbQueryValue('buysQuery' + key)) sbClearOtherDates(key);
+      renderTable();
+    }
+
+    function openBuysCalendar(el) {
+      // 月曆打開時停在目前輸入框的日期
+      const k = sbParseQueryDate(sbQueryValue(el.id.replace(/Cal$/, '')));
+      el.value = k ? `${Number(k.slice(0, 3)) + 1911}-${k.slice(3, 5)}-${k.slice(5)}` : '';
+      try { el.showPicker(); } catch (e) { /* 不支援的瀏覽器，點下去本來就會開月曆 */ }
+    }
+
+    function onBuysCalendarPick(key, value) {
+      const el = document.getElementById('buysQuery' + key);
+      if (!el) return;
+      el.value = sbParseQueryDate(value);
+      onBuysQueryDate(key);
+    }
+
+    function clearBuysQuery() {
+      ['Account', 'Day', 'DayCal', 'Start', 'StartCal', 'End', 'EndCal'].forEach(k => {
+        const el = document.getElementById('buysQuery' + k);
+        if (el) el.value = '';
+      });
+      renderTable();
+    }
+
+    // 證券帳戶下拉（括號是該帳戶的總筆數），保留原本選的
+    function sbRefreshQueryAccounts() {
+      const sel = document.getElementById('buysQueryAccount');
+      if (!sel) return '';
+      const chosen = sel.value;
+      const names = Array.from(new Set([...getAllAccounts(), ...stockBuys.map(r => r.account).filter(Boolean)]));
+      if (chosen && !names.includes(chosen)) names.push(chosen);
+      sel.innerHTML = `<option value="">全部（${stockBuys.length}）</option>`
+        + names.map(a => `<option value="${esc(a)}">${esc(a)}（${stockBuys.filter(r => r.account === a).length}）</option>`).join('');
+      sel.value = chosen;
+      return chosen;
+    }
+
+    function sbFilterByQuery(items) {
+      const account = sbRefreshQueryAccounts();
+      const day = sbParseQueryDate(sbQueryValue('buysQueryDay'));
+      const start = sbParseQueryDate(sbQueryValue('buysQueryStart'));
+      const end = sbParseQueryDate(sbQueryValue('buysQueryEnd'));
+      return items.filter(({ r }) => {
+        const d = sbDateKey(r.date);
+        return (!account || r.account === account)
+          && (!day || d === day)
+          && (!start || (d && d >= start))
+          && (!end || (d && d <= end));
+      });
+    }
+
+    function sbRenderQuerySummary(list) {
+      const box = document.getElementById('buysQuerySummary');
+      if (!box) return;
+      const sum = f => list.reduce((s, r) => s + (Number(r[f]) || 0), 0);
+      const bad = ['Day', 'Start', 'End'].some(k => {
+        const v = sbQueryValue('buysQuery' + k);
+        return v && !sbParseQueryDate(v);
+      });
+      box.innerHTML = `<span>符合 <b>${list.length}</b> 筆（全部 ${stockBuys.length} 筆）</span>`
+        + `<span>成交金額：$${formatNum(sum('amount'), 0)}</span>`
+        + `<span>手續費：${formatNum(sum('fee'), 0)}</span>`
+        + `<span>成本：$${formatNum(sum('cost'), 0)}</span>`
+        + (bad ? '<span style="color:#a8543d;">日期還沒打完整（例如 1151120），那一格暫時不篩選</span>' : '');
     }
 
     /* ---------- 畫表：買進明細 ---------- */
@@ -398,8 +502,9 @@
         return monthPalette[monthIdx % monthPalette.length];
       };
 
-      const rows = stockBuys.map((r, idx) => ({ r, idx })).filter(({ r }) => !query
+      const rows = sbFilterByQuery(stockBuys.map((r, idx) => ({ r, idx }))).filter(({ r }) => !query
         || (r.name || '').toLowerCase().includes(query) || (r.date || '').includes(query) || (r.account || '').toLowerCase().includes(query));
+      sbRenderQuerySummary(rows.map(x => x.r));
 
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:30px; color:#94a3b8;">${stockBuys.length ? '沒有符合的買進紀錄' : '還沒有買進紀錄，按上面「➕ 新增買進」開始'}</td></tr>`;
