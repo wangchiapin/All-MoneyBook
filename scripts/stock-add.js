@@ -39,7 +39,12 @@
       customAccounts = customAccounts.map(a => (a === oldName ? newName : a));
       stocks.forEach(s => { if (s.account === oldName) { s.account = newName; n.stocks++; } });
       (stockBuys || []).forEach(b => { if (b.account === oldName) { b.account = newName; n.buys++; } });
-      (stockSales || []).forEach(r => { if (r.fifo && r.fifo.account === oldName) { r.fifo.account = newName; n.sales++; } });
+      (stockSales || []).forEach(r => {
+        let hit = false;
+        if (r.account === oldName) { r.account = newName; hit = true; }
+        if (r.fifo && r.fifo.account === oldName) { r.fifo.account = newName; hit = true; }
+        if (hit) n.sales++;
+      });
       try {
         const snaps = JSON.parse(localStorage.getItem('ASSET_SNAPSHOTS_V1') || '[]');
         let changed = false;

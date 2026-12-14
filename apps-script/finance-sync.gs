@@ -395,13 +395,18 @@ function syncStockSales() {
     ['dayTotal', '當日損益總計'],
     ['note', '備註'],
     ['note2', '備註2'],
-    ['todo', '待修改']            // 2026-10 新增：對帳單匯入時標的「⚠️ 待修改」原因
+    ['todo', '待修改'],           // 2026-10 新增：對帳單匯入時標的「⚠️ 待修改」原因
+    ['account', '證券帳戶']       // 2026-12 新增：放最後一欄，原本各欄位置不變
   ];
 
   const sheet = getOrCreateSheet(ss, '股票買賣明細');
   sheet.appendRow(columnMap.map(c => c[1]));
 
-  const rows = sales.map(s => columnMap.map(c => (s[c[0]] !== undefined ? s[c[0]] : '')));
+  // 舊紀錄沒有 account 欄位時，用「從持股扣掉」記下的帳戶
+  const rows = sales.map(s => columnMap.map(c => {
+    const v = (c[0] === 'account' && s.account === undefined && s.fifo) ? s.fifo.account : s[c[0]];
+    return v !== undefined ? v : '';
+  }));
 
   const BATCH_SIZE = 500;
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {

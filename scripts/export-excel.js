@@ -276,7 +276,7 @@ function buildHoldingsSheet(wb) {
 /* 3. 股票賣出明細表 */
 function buildSalesListSheet(wb) {
   const ws = wb.addWorksheet('股票賣出明細表');
-  const headers = ['日期', '名稱', '股數', '買進價格', '賣出價格', '成本', '賣出', '價差', '報酬率', '買進手續費', '賣出手續費', '交易稅', '狀態'];
+  const headers = ['日期', '名稱', '股數', '買進價格', '賣出價格', '成本', '賣出', '價差', '報酬率', '買進手續費', '賣出手續費', '交易稅', '狀態', '證券帳戶'];
   const headRow = ws.addRow(headers);
   xlSetRow(headRow, { bg: XLSX_COLORS.headerBg, color: XLSX_COLORS.headerText, bold: true });
   ws.columns.forEach((col, i) => { col.width = i === 1 ? 14 : 11; });
@@ -285,7 +285,7 @@ function buildSalesListSheet(wb) {
   stockSales.forEach(r0 => {
     const isPos = (Number(r0.spread) || 0) >= 0;
     const retRate = r0.returnRate !== undefined && !isNaN(r0.returnRate) ? r0.returnRate : 0;
-    const r = ws.addRow([r0.date || '', r0.name || '', r0.shares || 0, r0.buyPrice || 0, r0.sellPrice || 0, r0.cost || 0, r0.sellAmt || 0, r0.spread || 0, retRate, r0.buyFee || 0, r0.sellFee || 0, r0.tax || 0, r0.status || '']);
+    const r = ws.addRow([r0.date || '', r0.name || '', r0.shares || 0, r0.buyPrice || 0, r0.sellPrice || 0, r0.cost || 0, r0.sellAmt || 0, r0.spread || 0, retRate, r0.buyFee || 0, r0.sellFee || 0, r0.tax || 0, r0.status || '', saleAccount(r0)]);
     [3, 4, 5, 6, 7, 8, 10, 11, 12].forEach(i => { r.getCell(i).numFmt = '#,##0'; });
     r.getCell(9).numFmt = '0.00%';
     r.getCell(8).font = xlFont({ bold: true, color: isPos ? XLSX_COLORS.upRed : XLSX_COLORS.downGreen });
@@ -295,7 +295,7 @@ function buildSalesListSheet(wb) {
   const sumCost = stockSales.reduce((s, r) => s + (Number(r.cost) || 0), 0);
   const sumSellAmt = stockSales.reduce((s, r) => s + (Number(r.sellAmt) || 0), 0);
   const sumSpread = stockSales.reduce((s, r) => s + (Number(r.spread) || 0), 0);
-  const totalRow = ws.addRow(['小計', '', '', '', '', sumCost, sumSellAmt, sumSpread, sumCost > 0 ? sumSpread / sumCost : 0, '', '', '', '']);
+  const totalRow = ws.addRow(['小計', '', '', '', '', sumCost, sumSellAmt, sumSpread, sumCost > 0 ? sumSpread / sumCost : 0, '', '', '', '', '']);
   xlSetRow(totalRow, { bg: XLSX_COLORS.totalBg, bold: true });
   totalRow.getCell(6).numFmt = '#,##0'; totalRow.getCell(7).numFmt = '#,##0'; totalRow.getCell(8).numFmt = '#,##0'; totalRow.getCell(9).numFmt = '0.00%';
   xlBorderThin(ws);

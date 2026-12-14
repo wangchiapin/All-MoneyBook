@@ -464,7 +464,7 @@ function mbCloneCell(td) {
 const MB_ROW_CFG = {
   'STOCK_BUYS|list': { title: ['名稱'], sub: ['日期', '證券帳戶'], keys: ['股數', '成交價', '成本', '類型'] },
   'STOCK_BUYS|lots': { title: ['股票名稱'], sub: ['證券帳戶', '批次'], keys: ['剩餘股數', '剩餘成本', '每股成本'] },
-  'STOCK_SALES|list': { title: ['名稱'], sub: ['日期', '狀態'], keys: ['股數', '賣出價格', '價差', '報酬率'] },
+  'STOCK_SALES|list': { title: ['名稱'], sub: ['日期', '證券帳戶', '狀態'], keys: ['股數', '賣出價格', '價差', '報酬率'] },
   'STOCK_SALES|history': { title: ['年份'], keys: ['總成本', '總賣出', '價差', '報酬率'] },
   'STOCK_LENDING_TAB|holdings': { title: ['股票名稱'], keys: ['出借張數', '市值', '成本', '未實現損益'] },
   'STOCK_LENDING_TAB|income': { title: ['出借股票'], sub: ['入款日期'], keys: ['出借張數', '出借費率', '實際收入', '每月總收入'] },

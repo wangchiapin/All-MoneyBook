@@ -1279,7 +1279,7 @@
             const r = h ? fifoSell(h, d.shares, d.sellPrice) : null;
             const userCost = d.costEdited && d.cost !== '' && d.cost != null ? Number(d.cost) || 0 : null;
             const cost = userCost != null ? userCost : (r ? Math.round(r.cost) : '');
-            const row = { date: d.date, name: d.name, shares: d.shares, buyPrice: '', sellPrice: d.sellPrice, cost, sellAmt: d.sellAmt, spread: 0, returnRate: 0, buyFee: '', sellFee: d.sellFee, tax: d.tax, status: '', dayTotal: null, note: '', note2: '', source: it.sid };
+            const row = { date: d.date, account: it.account || '', name: d.name, shares: d.shares, buyPrice: '', sellPrice: d.sellPrice, cost, sellAmt: d.sellAmt, spread: 0, returnRate: 0, buyFee: '', sellFee: d.sellFee, tax: d.tax, status: '', dayTotal: null, note: '', note2: '', source: it.sid };
             if (r) {
               row.fifo = { holdingId: h.id, account: h.account, shares: r.shares, cost: r.cost };
               // 你改了成本 → 持股也改成扣你填的成本（差額算在剩下最早的那一批）
@@ -1297,7 +1297,7 @@
             stockSales.push(row);
             bump('賣出');
           } else if (it.type === 'daytrade') {
-            const row = { date: d.date, name: d.name, shares: d.shares, buyPrice: d.buyPrice, sellPrice: d.sellPrice, cost: d.cost, sellAmt: d.sellAmt, spread: stmtR(d.sellAmt - d.cost), returnRate: d.cost > 0 ? (d.sellAmt - d.cost) / d.cost : 0, buyFee: d.buyFee, sellFee: d.sellFee, tax: d.tax, status: '當沖', dayTotal: null, note: '', note2: '', source: it.sid };
+            const row = { date: d.date, account: it.account || '', name: d.name, shares: d.shares, buyPrice: d.buyPrice, sellPrice: d.sellPrice, cost: d.cost, sellAmt: d.sellAmt, spread: stmtR(d.sellAmt - d.cost), returnRate: d.cost > 0 ? (d.sellAmt - d.cost) / d.cost : 0, buyFee: d.buyFee, sellFee: d.sellFee, tax: d.tax, status: '當沖', dayTotal: null, note: '', note2: '', source: it.sid };
             if (todo) row.todo = todo;
             stockSales.push(row);
             bump('當沖');

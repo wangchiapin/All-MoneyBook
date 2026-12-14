@@ -458,7 +458,7 @@ function importSalesListSheet(ws) {
   const idx = xlHeaderIndex(rows[0], {
     '日期': 'date', '名稱': 'name', '股數': 'shares', '買進價格': 'buyPrice', '賣出價格': 'sellPrice',
     '成本': 'cost', '賣出': 'sellAmt', '價差': 'spread', '報酬率': 'returnRate',
-    '買進手續費': 'buyFee', '賣出手續費': 'sellFee', '交易稅': 'tax', '狀態': 'status'
+    '買進手續費': 'buyFee', '賣出手續費': 'sellFee', '交易稅': 'tax', '狀態': 'status', '證券帳戶': 'account'
   });
 
   const out = [];
@@ -471,6 +471,8 @@ function importSalesListSheet(ws) {
     if (!name && !dateVal) continue;
     out.push({
       date: dateVal, name,
+      // 舊備份沒有這欄就不寫，維持「未標示」
+      ...(idx.account !== undefined ? { account: xlStr(row[idx.account]) } : {}),
       shares: idx.shares !== undefined ? xlNum(row[idx.shares]) : 0,
       buyPrice: idx.buyPrice !== undefined ? xlNum(row[idx.buyPrice]) : 0,
       sellPrice: idx.sellPrice !== undefined ? xlNum(row[idx.sellPrice]) : 0,

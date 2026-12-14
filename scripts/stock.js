@@ -623,7 +623,7 @@
     }
 
     function clearSalesQuery() {
-      ['salesQueryStock', 'salesQueryStart', 'salesQueryEnd'].forEach(id => {
+      ['salesQueryStock', 'salesQueryAccount', 'salesQueryDay', 'salesQueryDayCal', 'salesQueryStart', 'salesQueryStartCal', 'salesQueryEnd', 'salesQueryEndCal'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -882,13 +882,14 @@
           return;
         }
         if (isPageLocked('sales_detail')) {
-          renderPageLockPlaceholder(thead, tbody, 'sales_detail', 16);
+          renderPageLockPlaceholder(thead, tbody, 'sales_detail', 17);
           return;
         }
 
         thead.innerHTML = `
           <tr>
             <th style="width: 90px;">日期</th>
+            <th style="width: 110px;">證券帳戶</th>
             <th style="width: 120px;">名稱</th>
             <th style="width: 90px;">股數</th>
             <th style="width: 100px;">買進價格</th>
@@ -914,20 +915,32 @@
           sales = sales.filter(r => (r.name && r.name.toLowerCase().includes(query)) || (r.date && r.date.toLowerCase().includes(query)) || (r.status && r.status.toLowerCase().includes(query)));
         }
 
-        // 賣出明細查詢列：依股票名稱（完全比對，允許自行輸入）＋ 日期區間（民國年格式字串直接比較）篩選
-        const qStockEl = document.getElementById('salesQueryStock');
-        const qStartEl = document.getElementById('salesQueryStart');
-        const qEndEl = document.getElementById('salesQueryEnd');
-        const qStock = qStockEl ? qStockEl.value.trim() : '';
-        const qStart = qStartEl ? qStartEl.value.trim() : '';
-        const qEnd = qEndEl ? qEndEl.value.trim() : '';
-        const salesQueryActive = !!(qStock || qStart || qEnd);
+        // 賣出明細查詢列：依股票名稱（完全比對，允許自行輸入）＋ 證券帳戶 ＋ 指定日期或日期區間篩選
+        const qStock = sbQueryValue('salesQueryStock');
+        const qDay = sbParseQueryDate(sbQueryValue('salesQueryDay'));
+        const qStart = sbParseQueryDate(sbQueryValue('salesQueryStart'));
+        const qEnd = sbParseQueryDate(sbQueryValue('salesQueryEnd'));
+        const qAccountEl = document.getElementById('salesQueryAccount');
+        const qAccount = qAccountEl ? qAccountEl.value : '';
+        if (qAccountEl) {
+          // 下拉選單括號是該帳戶的總筆數；「未標示」是還沒填帳戶的紀錄
+          const countOf = a => stockSales.filter(r => saleAccount(r) === a).length;
+          qAccountEl.innerHTML = `<option value="">全部（${stockSales.length}）</option>`
+            + saleAccountNames().map(a => `<option value="${esc(a)}">${esc(a)}（${countOf(a)}）</option>`).join('')
+            + `<option value="__none">未標示（${countOf('')}）</option>`;
+          qAccountEl.value = qAccount;
+        }
+        const salesQueryActive = !!(qStock || qAccount || qDay || qStart || qEnd || query);
         if (qStock) sales = sales.filter(r => (r.name || '').trim() === qStock);
-        if (qStart) sales = sales.filter(r => String(r.date || '') >= qStart);
-        if (qEnd) sales = sales.filter(r => String(r.date || '') <= qEnd);
+        if (qAccount) sales = sales.filter(r => saleAccount(r) === (qAccount === '__none' ? '' : qAccount));
+        if (qDay) sales = sales.filter(r => sbDateKey(r.date) === qDay);
+        if (qStart) sales = sales.filter(r => sbDateKey(r.date) && sbDateKey(r.date) >= qStart);
+        if (qEnd) sales = sales.filter(r => sbDateKey(r.date) && sbDateKey(r.date) <= qEnd);
+        const badDate = ['Day', 'Start', 'End'].some(k => sbQueryValue('salesQuery' + k) && !sbParseQueryDate(sbQueryValue('salesQuery' + k)));
 
-        // 查詢結果總計：只有查詢列實際有輸入條件時才顯示，平常瀏覽全部資料不會多跳出一排總計
+        // 筆數永遠顯示；金額總計只有實際輸入查詢條件時才顯示
         const salesQuerySummaryEl = document.getElementById('salesQuerySummary');
+        const badHtml = badDate ? '<span style="color:#a8543d;">日期還沒打完整（例如 1151120），那一格暫時不篩選</span>' : '';
         if (salesQuerySummaryEl) {
           if (salesQueryActive) {
             const qTotalCost = sales.reduce((s, r) => s + (Number(r.cost) || 0), 0);
@@ -937,14 +950,14 @@
             const qIsPos = qTotalSpread >= 0;
             salesQuerySummaryEl.style.display = 'flex';
             salesQuerySummaryEl.innerHTML =
-              '<span>符合 <b>' + sales.length + '</b> 筆</span>' +
+              '<span>符合 <b>' + sales.length + '</b> 筆（全部 ' + stockSales.length + ' 筆）</span>' +
               '<span>總成本：$' + formatNum(qTotalCost, 0) + '</span>' +
               '<span>總賣出：$' + formatNum(qTotalSell, 0) + '</span>' +
               '<span style="color:' + (qIsPos ? '#2f7d4f' : '#a8543d') + '; font-weight:700;">總損益：' + (qIsPos ? '+' : '') + '$' + formatNum(qTotalSpread, 0) + '</span>' +
-              '<span>平均報酬率：' + qAvgReturn.toFixed(2) + '%</span>';
+              '<span>平均報酬率：' + qAvgReturn.toFixed(2) + '%</span>' + badHtml;
           } else {
-            salesQuerySummaryEl.style.display = 'none';
-            salesQuerySummaryEl.innerHTML = '';
+            salesQuerySummaryEl.style.display = 'flex';
+            salesQuerySummaryEl.innerHTML = '<span>共 <b>' + sales.length + '</b> 筆</span>' + badHtml;
           }
         }
 
@@ -976,14 +989,15 @@
           const nameKey = (r.name || '').trim();
           const priceKey = (r.sellPrice === undefined || r.sellPrice === '') ? '' : String(Number(r.sellPrice) || 0);
           if (!dateKey || !nameKey || priceKey === '') return ''; // 任一條件缺值就不合併，一律各自一列
-          return dateKey + '|' + nameKey + '|' + priceKey;
+          return dateKey + '|' + saleAccount(r) + '|' + nameKey + '|' + priceKey; // 不同證券帳戶不合併
         });
 
-        let rowsHtml = sales.map((r, rIdx) => {
+        let rowsHtml = sales.map((r, viewIdx) => {
+          const rIdx = stockSales.indexOf(r); // 修改／刪除要用原始位置，篩選後才不會改到別筆
           const retRateStr = r.returnRate !== undefined && !isNaN(r.returnRate) ? (r.returnRate * 100).toFixed(2) + '%' : '0.00%';
           const isPos = (Number(r.spread) || 0) >= 0;
-          const dSpan = dateSpans[rIdx];
-          const pSpan = priceSpans[rIdx];
+          const dSpan = dateSpans[viewIdx];
+          const pSpan = priceSpans[viewIdx];
 
           // 日期欄：合併群組的第一列才輸出 <td rowspan>，其餘列完全不輸出這個 <td>
           // （rowspan 會自動佔掉底下幾列的這個欄位位置，不能重複輸出）
@@ -1025,6 +1039,7 @@
           return `
             <tr${todoRowAttr(r, rowBg)}>
               ${dateCellHtml}
+              <td class="editable-col"><select class="cell-input" style="min-width:92px; background:#fff; border:1px solid #cbd5e1; padding:2px;" data-sale-idx="${rIdx}" data-col="13" onchange="updateSaleRow(${rIdx}, 'account', this.value)" onkeydown="handleSaleKey(event, ${rIdx}, 13)">${saleAccountOptions(saleAccount(r))}</select></td>
               <td class="editable-col"><input type="text" class="cell-input" style="font-weight:700;" data-sale-idx="${rIdx}" data-col="1" value="${esc(r.name || '')}" onfocus="this.select()" onkeydown="handleSaleKey(event, ${rIdx}, 1)" onchange="updateSaleRow(${rIdx}, 'name', this.value)" /></td>
               <td class="editable-col"><input type="number" step="any" class="cell-input font-mono" data-sale-idx="${rIdx}" data-col="2" value="${esc(r.shares !== undefined && r.shares !== '' ? r.shares : '')}" onfocus="this.select()" onkeydown="handleSaleKey(event, ${rIdx}, 2)" onchange="updateSaleRow(${rIdx}, 'shares', this.value)" /></td>
               <td class="editable-col"><input type="number" step="any" class="cell-input font-mono" data-sale-idx="${rIdx}" data-col="3" value="${esc(r.buyPrice !== undefined && r.buyPrice !== '' ? r.buyPrice : '')}" onfocus="this.select()" onkeydown="handleSaleKey(event, ${rIdx}, 3)" onchange="updateSaleRow(${rIdx}, 'buyPrice', this.value)" /></td>
@@ -1064,8 +1079,8 @@
 
         rowsHtml += `
           <tr style="background:#f1f5f9; font-weight:800; border-top:2px solid #cbd5e1;">
-            <td>小計</td>
-            <td colspan="4">-</td>
+            <td>小計（${sales.length} 筆）</td>
+            <td colspan="5">-</td>
             <td class="font-mono">$${formatNum(sumCost, 0)}</td>
             <td class="font-mono">$${formatNum(sumSellAmt, 0)}</td>
             <td class="font-mono" style="color:${isPosSum ? 'var(--up-red)' : 'var(--down-green)'};">${isPosSum ? '+' : ''}$${formatNum(sumSpread, 0)}</td>

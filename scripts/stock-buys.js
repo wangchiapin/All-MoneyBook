@@ -390,33 +390,33 @@
       return el ? el.value.trim() : '';
     }
 
-    // 指定日期和起迄區間擇一：填一種就清掉另一種
-    function sbClearOtherDates(key) {
+    // 指定日期和起迄區間擇一：填一種就清掉另一種（prefix：'buysQuery' 或 'salesQuery'）
+    function sbClearOtherDates(prefix, key) {
       (key === 'Day' ? ['Start', 'End'] : ['Day']).forEach(k => {
-        ['buysQuery' + k, 'buysQuery' + k + 'Cal'].forEach(id => {
+        [prefix + k, prefix + k + 'Cal'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = '';
         });
       });
     }
 
-    function onBuysQueryDate(key) {
-      if (sbQueryValue('buysQuery' + key)) sbClearOtherDates(key);
+    function onQueryDate(prefix, key) {
+      if (sbQueryValue(prefix + key)) sbClearOtherDates(prefix, key);
       renderTable();
     }
 
-    function openBuysCalendar(el) {
+    function openQueryCalendar(el) {
       // 月曆打開時停在目前輸入框的日期
       const k = sbParseQueryDate(sbQueryValue(el.id.replace(/Cal$/, '')));
       el.value = k ? `${Number(k.slice(0, 3)) + 1911}-${k.slice(3, 5)}-${k.slice(5)}` : '';
       try { el.showPicker(); } catch (e) { /* 不支援的瀏覽器，點下去本來就會開月曆 */ }
     }
 
-    function onBuysCalendarPick(key, value) {
-      const el = document.getElementById('buysQuery' + key);
+    function onQueryCalendarPick(prefix, key, value) {
+      const el = document.getElementById(prefix + key);
       if (!el) return;
       el.value = sbParseQueryDate(value);
-      onBuysQueryDate(key);
+      onQueryDate(prefix, key);
     }
 
     function clearBuysQuery() {

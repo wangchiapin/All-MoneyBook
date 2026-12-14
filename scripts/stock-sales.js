@@ -345,12 +345,27 @@
     }
 
     /* ====== 股票賣出明細即時計算與強健鍵盤導航 (支援 Enter、Tab、方向鍵移動) ====== */
+    // 這筆賣出是哪個證券帳戶；舊紀錄沒存的，有「從持股扣掉」資料就用那個，否則是 ''（未標示）
+    function saleAccount(r) {
+      if (r.account !== undefined) return r.account || '';
+      return (r.fifo && r.fifo.account) || '';
+    }
+
+    function saleAccountNames() {
+      return Array.from(new Set([...getAllAccounts(), ...stockSales.map(saleAccount).filter(Boolean)]));
+    }
+
+    function saleAccountOptions(chosen) {
+      return ['', ...saleAccountNames()].map(a =>
+        `<option value="${esc(a)}" ${a === chosen ? 'selected' : ''}>${a ? esc(a) : '未標示'}</option>`).join('');
+    }
+
     function updateSaleRow(index, field, value) {
       recordSnapshot();
       const r = stockSales[index];
       if (!r) return;
 
-      if (field === 'date' || field === 'name' || field === 'status') {
+      if (field === 'date' || field === 'name' || field === 'status' || field === 'account') {
         r[field] = value;
       } else {
         r[field] = value === '' ? '' : (parseFloat(value) || 0);
@@ -404,7 +419,7 @@
       // 中文/注音等輸入法組字中，方向鍵是用來選字，不能被攔截去跳格，否則會導致焦點行為錯亂
       if (e.isComposing || e.keyCode === 229) return;
 
-      const cols = [0, 1, 2, 3, 4, 5, 6, 9, 10, 11, 12]; // 可編輯欄位索引 (含狀態下拉選單 12)
+      const cols = [0, 13, 1, 2, 3, 4, 5, 6, 9, 10, 11, 12]; // 可編輯欄位索引 (13 證券帳戶、12 狀態下拉選單)
       let currentIdxInCols = cols.indexOf(colIndex);
       const el = e.target;
       const isTextField = el.type === 'text';
@@ -414,10 +429,14 @@
         if (currentIdxInCols < cols.length - 1) {
           focusCellSafely(`[data-sale-idx="${rowIndex}"][data-col="${cols[currentIdxInCols + 1]}"]`);
         } else {
-          if (rowIndex === stockSales.length - 1) {
+          // 有篩選時，跳到下一筆「看得到的」列；日期欄被合併時改停在證券帳戶欄
+          const shown = Array.from(document.querySelectorAll('#stockTableBody [data-sale-idx][data-col="1"]')).map(x => Number(x.dataset.saleIdx));
+          const next = shown[shown.indexOf(rowIndex) + 1];
+          if (next !== undefined) {
+            const hasDate = document.querySelector(`[data-sale-idx="${next}"][data-col="0"]`);
+            focusCellSafely(`[data-sale-idx="${next}"][data-col="${hasDate ? 0 : 13}"]`);
+          } else if (rowIndex === stockSales.length - 1) {
             addStockSaleRow();
-          } else {
-            focusCellSafely(`[data-sale-idx="${rowIndex + 1}"][data-col="${cols[0]}"]`);
           }
         }
       } else if (e.key === 'ArrowRight') {
@@ -484,13 +503,13 @@
        直接改成本/賣出金額則尊重手動輸入；成本與賣出皆 > 0 才算價差與報酬率。
        儲存時沿用同一套流程：依日期排序、重算當日共計、存檔、重繪。 */
     const SALE_MODAL_FIELDS = {
-      date: 'saleModalDate', name: 'saleModalName', shares: 'saleModalShares', status: 'saleModalStatus',
+      date: 'saleModalDate', name: 'saleModalName', account: 'saleModalAccount', shares: 'saleModalShares', status: 'saleModalStatus',
       buyPrice: 'saleModalBuyPrice', sellPrice: 'saleModalSellPrice',
       buyFee: 'saleModalBuyFee', sellFee: 'saleModalSellFee', tax: 'saleModalTax',
       cost: 'saleModalCost', sellAmt: 'saleModalSellAmt', note: 'saleModalNote'
     };
     // Enter 依序跳下一格（比照表格的鍵盤操作）；最後一格跳到備註
-    const SALE_MODAL_ORDER = ['date', 'name', 'shares', 'status', 'buyPrice', 'sellPrice', 'buyFee', 'sellFee', 'tax', 'cost', 'sellAmt', 'note'];
+    const SALE_MODAL_ORDER = ['date', 'name', 'account', 'shares', 'status', 'buyPrice', 'sellPrice', 'buyFee', 'sellFee', 'tax', 'cost', 'sellAmt', 'note'];
 
     function saleModalEl(field) {
       return document.getElementById(SALE_MODAL_FIELDS[field]);
@@ -507,6 +526,7 @@
         showToast('此分頁已鎖定，請先解鎖', 'error');
         return;
       }
+      saleModalEl('account').innerHTML = saleAccountOptions('');
       Object.keys(SALE_MODAL_FIELDS).forEach(f => {
         const el = saleModalEl(f);
         if (el) el.value = '';
@@ -589,6 +609,7 @@
       const sel = document.getElementById('saleModalHolding');
       const h = sel && sel.value ? stocks.find(st => String(st.id) === sel.value) : null;
       const shares = Number(saleModalEl('shares').value) || 0;
+      if (h) saleModalEl('account').value = h.account || ''; // 從持股扣掉：帳戶跟著那檔持股
       if (!h) { if (info) info.textContent = '請先填名稱，選要從哪一個帳戶的持股扣。'; return; }
       if (shares <= 0) { if (info) info.textContent = `${h.account}・${h.name} 目前 ${formatNum(h.shares, 0)} 股，填股數後會算出成本。`; return; }
       const r = fifoPreview(h, shares);
@@ -647,6 +668,7 @@
       const row = {
         date,
         name,
+        account: fifoHolding ? fifoHolding.account : saleModalEl('account').value,
         shares: saleModalNum('shares'),
         buyPrice: saleModalNum('buyPrice'),
         sellPrice: saleModalNum('sellPrice'),
@@ -687,9 +709,12 @@
 
     function addStockSaleRow() {
       recordSnapshot();
+      // 查詢列有選帳戶時，新的一列直接帶那個帳戶
+      const picked = sbQueryValue('salesQueryAccount');
       stockSales.push({
         date: '',
         name: '',
+        account: picked === '__none' ? '' : picked,
         shares: '',
         buyPrice: '',
         sellPrice: '',

@@ -242,12 +242,29 @@
           <div id="salesQueryStockDropdown" style="display:none; position:absolute; top:100%; left:0; margin-top:2px; width:220px; max-height:220px; overflow-y:auto; background:#fff; border:1px solid var(--border-color, #ddd5c4); border-radius:4px; box-shadow:0 4px 14px rgba(60,54,46,0.18); z-index:50;"></div>
         </div>
         <div>
-          <label class="form-label" style="display:block; margin-bottom:4px;">起始日期（例如 1150101）</label>
-          <input type="text" id="salesQueryStart" placeholder="不限" class="form-control" style="width:140px;" oninput="renderTable()">
+          <label class="form-label" for="salesQueryAccount" style="display:block; margin-bottom:4px;">證券帳戶</label>
+          <select id="salesQueryAccount" class="form-control" style="width:170px;" onchange="renderTable()"><option value="">全部</option></select>
         </div>
         <div>
-          <label class="form-label" style="display:block; margin-bottom:4px;">結束日期（例如 1150630）</label>
-          <input type="text" id="salesQueryEnd" placeholder="不限" class="form-control" style="width:140px;" oninput="renderTable()">
+          <label class="form-label" for="salesQueryDay" style="display:block; margin-bottom:4px;">指定日期</label>
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="salesQueryDay" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onQueryDate('salesQuery','Day')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="salesQueryDayCal" aria-label="指定日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openQueryCalendar(this)" onchange="onQueryCalendarPick('salesQuery','Day', this.value)"></span>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="salesQueryStart" style="display:block; margin-bottom:4px;">起始日期</label>
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="salesQueryStart" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onQueryDate('salesQuery','Start')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="salesQueryStartCal" aria-label="起始日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openQueryCalendar(this)" onchange="onQueryCalendarPick('salesQuery','Start', this.value)"></span>
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="salesQueryEnd" style="display:block; margin-bottom:4px;">結束日期</label>
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="salesQueryEnd" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onQueryDate('salesQuery','End')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="salesQueryEndCal" aria-label="結束日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openQueryCalendar(this)" onchange="onQueryCalendarPick('salesQuery','End', this.value)"></span>
+          </div>
         </div>
         <button class="btn btn-outline" onclick="clearSalesQuery()">清除查詢</button>
       </div>
@@ -398,22 +415,22 @@
         <div>
           <label class="form-label" for="buysQueryDay" style="display:block; margin-bottom:4px;">指定日期</label>
           <div style="display:flex; gap:4px;">
-            <input type="text" id="buysQueryDay" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onBuysQueryDate('Day')">
-            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryDayCal" aria-label="指定日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openBuysCalendar(this)" onchange="onBuysCalendarPick('Day', this.value)"></span>
+            <input type="text" id="buysQueryDay" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onQueryDate('buysQuery','Day')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryDayCal" aria-label="指定日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openQueryCalendar(this)" onchange="onQueryCalendarPick('buysQuery','Day', this.value)"></span>
           </div>
         </div>
         <div>
           <label class="form-label" for="buysQueryStart" style="display:block; margin-bottom:4px;">起始日期</label>
           <div style="display:flex; gap:4px;">
-            <input type="text" id="buysQueryStart" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onBuysQueryDate('Start')">
-            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryStartCal" aria-label="起始日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openBuysCalendar(this)" onchange="onBuysCalendarPick('Start', this.value)"></span>
+            <input type="text" id="buysQueryStart" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onQueryDate('buysQuery','Start')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryStartCal" aria-label="起始日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openQueryCalendar(this)" onchange="onQueryCalendarPick('buysQuery','Start', this.value)"></span>
           </div>
         </div>
         <div>
           <label class="form-label" for="buysQueryEnd" style="display:block; margin-bottom:4px;">結束日期</label>
           <div style="display:flex; gap:4px;">
-            <input type="text" id="buysQueryEnd" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onBuysQueryDate('End')">
-            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryEndCal" aria-label="結束日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openBuysCalendar(this)" onchange="onBuysCalendarPick('End', this.value)"></span>
+            <input type="text" id="buysQueryEnd" autocomplete="off" placeholder="例如 1151120" class="form-control" style="width:130px;" oninput="onQueryDate('buysQuery','End')">
+            <span class="btn btn-outline" style="position:relative; padding:4px 10px;" title="從月曆挑日期">📅<input type="date" id="buysQueryEndCal" aria-label="結束日期月曆" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" onclick="openQueryCalendar(this)" onchange="onQueryCalendarPick('buysQuery','End', this.value)"></span>
           </div>
         </div>
         <button class="btn btn-outline" onclick="clearBuysQuery()">清除查詢</button>
@@ -849,6 +866,10 @@
           <div class="form-group">
             <label class="form-label">名稱 <span style="color:#b6533c;">*</span></label>
             <input type="text" id="saleModalName" class="form-control" autocomplete="off" placeholder="例：台積電" style="font-weight:700;" oninput="onSaleModalFifoToggle(true)" onkeydown="handleSaleModalKey(event)" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="saleModalAccount">證券帳戶</label>
+            <select id="saleModalAccount" class="form-control" onkeydown="handleSaleModalKey(event)"><option value="">未標示</option></select>
           </div>
           <div class="form-group">
             <label class="form-label">股數</label>
